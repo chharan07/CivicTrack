@@ -1,0 +1,5 @@
+export const seedComplaints = [
+  { id:'CT-1001', title:'Overflowing garbage bin', category:'Waste management', description:'The public bin near the main entrance is overflowing.', location:'Main campus entrance', latitude:17.6868, longitude:83.2185, status:'In Progress', priority:'High', createdAt:new Date(Date.now()-172800000).toISOString(), reporter:'Demo User', reporterId:'demo-user' },
+  { id:'CT-1002', title:'Streetlight not working', category:'Streetlight', description:'The streetlight beside the library is not turning on at night.', location:'Near central library', latitude:17.6881, longitude:83.2201, status:'Submitted', priority:'Medium', createdAt:new Date(Date.now()-86400000).toISOString(), reporter:'Demo User', reporterId:'demo-user' },
+  { id:'CT-1003', title:'Water leakage', category:'Water leakage', description:'Water is leaking from a pipe near the sports area.', location:'Sports ground', latitude:17.6857, longitude:83.2168, status:'Resolved', priority:'Low', createdAt:new Date(Date.now()-432000000).toISOString(), reporter:'Aarav Kumar', reporterId:'demo-other' }
+]

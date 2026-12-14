@@ -3,19 +3,19 @@ const API_BASE_URL = 'https://civictrack-8u91.onrender.com'
 
 const TOKEN_KEY = 'civictrack_access_token'
 
-// Get saved token
+// Get saved authentication token
 function getToken() {
   return localStorage.getItem(TOKEN_KEY)
 }
 
-// Save token
+// Save authentication token
 function saveToken(token) {
   if (token) {
     localStorage.setItem(TOKEN_KEY, token)
   }
 }
 
-// Clear token
+// Remove authentication token
 function clearToken() {
   localStorage.removeItem(TOKEN_KEY)
 }
@@ -25,8 +25,11 @@ async function request(endpoint, options = {}) {
   const token = getToken()
 
   const headers = {
-    ...(options.body ? { 'Content-Type': 'application/json' } : {}),
     ...options.headers,
+  }
+
+  if (options.body && !(options.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json'
   }
 
   if (token) {
@@ -42,7 +45,7 @@ async function request(endpoint, options = {}) {
     })
   } catch (error) {
     throw new Error(
-      'Cannot connect to CivicTrack server. Check your internet connection.'
+      'Cannot connect to CivicTrack server. Please check your internet connection.'
     )
   }
 
@@ -64,8 +67,13 @@ async function request(endpoint, options = {}) {
   return data
 }
 
-// API methods
+// API object
 const api = {
+  // Authentication helpers
+  getToken,
+  saveToken,
+  clearToken,
+
   // Register user
   async register(userData) {
     return request('/auth/register', {
@@ -88,7 +96,7 @@ const api = {
     return data
   },
 
-  // Get logged-in user
+  // Get current logged-in user
   async getMe() {
     return request('/auth/me')
   },
@@ -130,6 +138,6 @@ const api = {
   },
 }
 
-// Support BOTH named and default imports
-export { api }
+// Support named and default imports
+export { api, getToken, saveToken, clearToken }
 export default api

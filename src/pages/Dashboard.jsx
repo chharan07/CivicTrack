@@ -1,13 +1,237 @@
+
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import {
+  FileText,
+  Clock,
+  CheckCircle,
+  AlertCircle,
+  Plus,
+  ArrowRight,
+  MapPin,
+  RefreshCw
+} from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
-import { ClipboardList,Clock3,CheckCircle2,Plus,ArrowRight,MapPin } from 'lucide-react'
-import PageHeader from '../components/PageHeader'
-import StatCard from '../components/StatCard'
-import ComplaintTable from '../components/ComplaintTable'
-export default function Dashboard(){
-  const {user}=useAuth(),all=api.getComplaints()
-  const mine=all.filter(x=>x.reporterId===user.id||x.reporter===user.name)
-  const data=mine.length?mine:all.filter(x=>x.reporter==='Demo User').slice(0,2)
-  return <div className="container page-container"><PageHeader eyebrow="YOUR SPACE" title={`Welcome, ${user.name.split(' ')[0]}`} description="Here's a snapshot of the reports and updates in your community." action={<Link to="/report" className="btn btn-primary"><Plus size={17}/> New report</Link>}/><div className="stats-grid"><StatCard icon={ClipboardList} label="Reports shown" value={data.length} note="Your recent activity"/><StatCard icon={Clock3} label="In progress" value={data.filter(x=>x.status==='In Progress').length} tone="orange" note="Being looked into"/><StatCard icon={CheckCircle2} label="Resolved" value={data.filter(x=>x.status==='Resolved').length} tone="green" note="Marked complete"/></div><div className="content-grid dashboard-grid"><section className="panel"><div className="panel-heading"><div><h2>Recent reports</h2><p>Your latest submitted issues</p></div><Link to="/complaints" className="text-link">View all <ArrowRight size={15}/></Link></div><ComplaintTable complaints={data.slice(0,5)}/></section><aside className="side-stack"><div className="help-card"><div className="feature-icon"><MapPin/></div><h3>Something needs attention?</h3><p>Help your community by reporting an issue with a clear location and description.</p><Link to="/report" className="btn btn-primary btn-full">Report an issue</Link></div><div className="tip-card"><strong>Quick tip</strong><p>Add a nearby landmark and a clear photo to help the team find the issue faster.</p></div></aside></div></div>
+import './Dashboard.css'
+
+export default function Dashboard() {
+  const { user } = useAuth()
+
+  const [complaints, setComplaints] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const loadComplaints = async () => {
+    try {
+      setLoading(true)
+      setError('')
+
+      const data = await api.getComplaints()
+      setComplaints(Array.isArray(data) ? data : data?.complaints || [])
+    } catch (err) {
+      setError(err.message || 'Unable to load complaints.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadComplaints()
+  }, [])
+
+  const total = complaints.length
+  const pending = complaints.filter(c =>
+    ['pending', 'submitted', 'under_review'].includes(
+      (c.status || '').toLowerCase()
+    )
+  ).length
+
+  const resolved = complaints.filter(c =>
+    (c.status || '').toLowerCase() === 'resolved'
+  ).length
+
+  const inProgress = complaints.filter(c =>
+    ['in_progress', 'in progress'].includes(
+      (c.status || '').toLowerCase()
+    )
+  ).length
+
+  const getStatusClass = (status) => {
+    const value = (status || 'pending').toLowerCase().replaceAll(' ', '_')
+    return value
+  }
+
+  const formatDate = (date) => {
+    if (!date) return 'Date unavailable'
+    return new Date(date).toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    })
+  }
+
+  return (
+    <main className="dashboard-page">
+      <section className="dashboard-welcome">
+        <div>
+          <span className="dashboard-eyebrow">CITIZEN DASHBOARD</span>
+          <h1>Welcome back, {user?.name?.split(' ')[0] || 'Citizen'}!</h1>
+          <p>
+            Track your complaints and help make your community a better place.
+          </p>
+        </div>
+
+        <Link to="/report" className="dashboard-primary-btn">
+          <Plus size={19} />
+          Report an Issue
+        </Link>
+      </section>
+
+      <section className="dashboard-stats">
+        <div className="dashboard-stat-card">
+          <div className="dashboard-stat-icon blue">
+            <FileText size={23} />
+          </div>
+          <div>
+            <span>Total Complaints</span>
+            <h2>{loading ? '—' : total}</h2>
+            <small>All reports submitted</small>
+          </div>
+        </div>
+
+        <div className="dashboard-stat-card">
+          <div className="dashboard-stat-icon orange">
+            <Clock size={23} />
+          </div>
+          <div>
+            <span>Pending</span>
+            <h2>{loading ? '—' : pending}</h2>
+            <small>Awaiting action</small>
+          </div>
+        </div>
+
+        <div className="dashboard-stat-card">
+          <div className="dashboard-stat-icon purple">
+            <RefreshCw size={23} />
+          </div>
+          <div>
+            <span>In Progress</span>
+            <h2>{loading ? '—' : inProgress}</h2>
+            <small>Currently being handled</small>
+          </div>
+        </div>
+
+        <div className="dashboard-stat-card">
+          <div className="dashboard-stat-icon green">
+            <CheckCircle size={23} />
+          </div>
+          <div>
+            <span>Resolved</span>
+            <h2>{loading ? '—' : resolved}</h2>
+            <small>Successfully completed</small>
+          </div>
+        </div>
+      </section>
+
+      <section className="dashboard-content-grid">
+        <div className="dashboard-main-card">
+          <div className="dashboard-section-heading">
+            <div>
+              <h2>Recent Complaints</h2>
+              <p>Updates on the issues you have reported.</p>
+            </div>
+
+            <Link to="/complaints" className="dashboard-view-link">
+              View All <ArrowRight size={16} />
+            </Link>
+          </div>
+
+          {loading ? (
+            <div className="dashboard-message">Loading complaints...</div>
+          ) : error ? (
+            <div className="dashboard-message dashboard-error">
+              <AlertCircle size={19} />
+              {error}
+              <button onClick={loadComplaints}>Try again</button>
+            </div>
+          ) : complaints.length === 0 ? (
+            <div className="dashboard-empty">
+              <div className="dashboard-empty-icon">
+                <FileText size={30} />
+              </div>
+              <h3>No complaints yet</h3>
+              <p>
+                You haven't reported any civic issues. Start by reporting one.
+              </p>
+              <Link to="/report" className="dashboard-primary-btn">
+                <Plus size={18} /> Report Your First Issue
+              </Link>
+            </div>
+          ) : (
+            <div className="dashboard-complaint-list">
+              {complaints.slice(0, 5).map((complaint) => (
+                <div className="dashboard-complaint-item" key={complaint.id}>
+                  <div className="dashboard-complaint-icon">
+                    <FileText size={20} />
+                  </div>
+
+                  <div className="dashboard-complaint-info">
+                    <h3>{complaint.title}</h3>
+                    <p>
+                      {complaint.category || 'General'} ·{' '}
+                      <MapPin size={13} />
+                      {complaint.location || 'Location unavailable'}
+                    </p>
+                    <small>
+                      Reported on {formatDate(complaint.created_at || complaint.createdAt)}
+                    </small>
+                  </div>
+
+                  <span className={`dashboard-status ${getStatusClass(complaint.status)}`}>
+                    {(complaint.status || 'Pending').replaceAll('_', ' ')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <aside className="dashboard-side-card">
+          <div className="dashboard-side-icon">
+            <MapPin size={25} />
+          </div>
+          <h2>Your Voice Matters</h2>
+          <p>
+            Every complaint helps authorities identify problems and improve
+            public services in your neighbourhood.
+          </p>
+
+          <div className="dashboard-side-divider" />
+
+          <h3>Quick Actions</h3>
+
+          <Link to="/report" className="dashboard-action-link">
+            <span><Plus size={17} /> Report an Issue</span>
+            <ArrowRight size={17} />
+          </Link>
+
+          <Link to="/complaints" className="dashboard-action-link">
+            <span><FileText size={17} /> Track Complaints</span>
+            <ArrowRight size={17} />
+          </Link>
+
+          <Link to="/map" className="dashboard-action-link">
+            <span><MapPin size={17} /> Explore Issue Map</span>
+            <ArrowRight size={17} />
+          </Link>
+
+          <Link to="/profile" className="dashboard-action-link">
+            <span><CheckCircle size={17} /> My Profile</span>
+            <ArrowRight size={17} />
+          </Link>
+        </aside>
+      </section>
+    </main>
+  )
 }

@@ -1,21 +1,125 @@
-import { seedComplaints } from '../data/seed'
-const CKEY = 'civictrack_complaints'
-const UKEY = 'civictrack_users'
-const read = (key, fallback) => { try { const value=localStorage.getItem(key); return value ? JSON.parse(value) : fallback } catch { return fallback } }
-const write = (key, value) => localStorage.setItem(key, JSON.stringify(value))
+
+const BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
+
+const TOKEN_KEY = 'civictrack_access_token'
 
 export const api = {
-  getUsers: () => read(UKEY, []),
-  saveUser(user) { const users=this.getUsers(); users.push(user); write(UKEY, users); return user },
-  getComplaints() { const current=read(CKEY, null); if (current) return current; write(CKEY, seedComplaints); return seedComplaints },
-  createComplaint(item) {
-    const created={...item, id:`CT-${Date.now().toString().slice(-7)}`, status:'Submitted', priority:'Medium', createdAt:new Date().toISOString()}
-    write(CKEY, [created, ...this.getComplaints()]); return created
+  getToken() {
+    return localStorage.getItem(TOKEN_KEY)
   },
-  updateComplaint(id, updates) {
-    const updated=this.getComplaints().map(item => item.id===id ? {...item,...updates} : item)
-    write(CKEY, updated); return updated
+
+  setToken(token) {
+    localStorage.setItem(TOKEN_KEY, token)
+  },
+
+  clearToken() {
+    localStorage.removeItem(TOKEN_KEY)
+  },
+
+  async request(endpoint, options = {}) {
+    const token = this.getToken()
+
+    const headers = {
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers
+    }
+
+    let response
+
+    try {
+      response = await fetch(`${BASE_URL}${endpoint}`, {
+        ...options,
+        headers
+      })
+    } catch {
+      throw new Error(
+        `Cannot connect to CivicTrack backend at ${BASE_URL}. Check that FastAPI is running.`
+      )
+    }
+
+    const data = await response.json().catch(() => ({}))
+
+    if (!response.ok) {
+      const detail = data.detail
+      const message = Array.isArray(detail)
+        ? detail.map(item => item.msg).join(', ')
+        : detail
+
+      throw new Error(message || `Request failed with status ${response.status}`)
+    }
+
+    return data
+  },
+
+  async register(user) {
+    return this.request('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: user.name,
+        email: user.email,
+        password: user.password
+      })
+    })
+  },
+
+  async login(email, password) {
+    const data = await this.request('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password })
+    })
+
+    if (!data.access_token) {
+      throw new Error('Backend login response did not contain an access token.')
+    }
+
+    this.setToken(data.access_token)
+    return data
+  },
+
+  async getMe() {
+    return this.request('/auth/me')
+  },
+
+  logout() {
+    this.clearToken()
+  },
+
+  async getComplaints() {
+    return this.request('/complaints')
+  },
+
+  async createComplaint(item) {
+    return this.request('/complaints', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: item.title,
+        category: item.category,
+        description: item.description,
+        location: item.location,
+        latitude: item.latitude ?? null,
+        longitude: item.longitude ?? null,
+        photo_url: item.photo_url ?? null
+      })
+    })
+  },
+
+  async getComplaint(id) {
+    return this.request(`/complaints/${id}`)
+  },
+
+  async getAdminComplaints() {
+    return this.request('/admin/complaints')
+  },
+
+  async updateComplaint(id, updates) {
+    return this.request(`/admin/complaints/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        status: updates.status,
+        admin_note: updates.admin_note ?? null
+      })
+    })
   }
 }
-// Replace these local demo methods with fetch() calls to the FastAPI backend later.
-// Never put database passwords or secret keys in frontend code.

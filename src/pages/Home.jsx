@@ -1,9 +1,208 @@
+
 import { Link } from 'react-router-dom'
-import { ArrowRight, MapPinned, Camera, ClipboardCheck, ShieldCheck, Users, CheckCircle2 } from 'lucide-react'
-export default function Home(){return <>
-  <section className="hero"><div className="container hero-grid"><div className="hero-copy"><span className="eyebrow"><i className="live-dot"/> COMMUNITY-POWERED ISSUE REPORTING</span><h1>See a problem?<br/><span>Make it visible.</span></h1><p className="hero-description">Report local issues, share where they happen and follow their progress. Together, we can make our campus and neighbourhood better.</p><div className="hero-actions"><Link to="/register" className="btn btn-primary btn-large">Report an issue <ArrowRight size={18}/></Link><a href="#how-it-works" className="btn btn-outline btn-large">How it works</a></div><div className="hero-proof"><span><CheckCircle2 size={16}/> Simple reporting</span><span><CheckCircle2 size={16}/> Track progress</span></div></div>
-  <div className="hero-visual"><div className="visual-top"><i className="visual-dot red"/><i className="visual-dot yellow"/><i className="visual-dot green"/><span className="visual-label">Community activity</span></div><div className="mini-map"><div className="map-road road-one"/><div className="map-road road-two"/><div className="map-road road-three"/><div className="map-pin pin-one"><MapPinned/></div><div className="map-pin pin-two"><MapPinned/></div><div className="map-pin pin-three"><MapPinned/></div><div className="map-caption"><strong>Local reports</strong><span>Issues made visible on a map</span></div></div><div className="floating-report"><span className="floating-check"><CheckCircle2/></span><div><strong>Report submitted</strong><small>Your community is in the loop</small></div><span className="tiny-status">Received</span></div></div></div></section>
-  <section className="section" id="how-it-works"><div className="container"><div className="section-heading"><span className="eyebrow">HOW IT WORKS</span><h2>From noticing to improving</h2><p>Three simple steps help turn everyday problems into actionable reports.</p></div><div className="steps-grid"><div className="step-card"><span className="step-number">01</span><div className="feature-icon"><Camera/></div><h3>Report the issue</h3><p>Describe the problem, add a photo and identify the location.</p></div><div className="step-card"><span className="step-number">02</span><div className="feature-icon"><MapPinned/></div><h3>Pinpoint the place</h3><p>Use GPS with permission or enter a location manually.</p></div><div className="step-card"><span className="step-number">03</span><div className="feature-icon"><ClipboardCheck/></div><h3>Follow the progress</h3><p>Check your report status as the issue moves towards resolution.</p></div></div></div></section>
-  <section className="section soft-section" id="about"><div className="container about-grid"><div><span className="eyebrow">WHY CIVICTRACK</span><h2>A clearer way to raise local issues.</h2><p className="muted-copy">CivicTrack gives residents and campus communities one simple place to report issues and follow updates. Reports include useful details so teams can understand what needs attention.</p><Link to="/register" className="text-link">Join the community <ArrowRight size={16}/></Link></div><div className="benefit-list"><div><ShieldCheck/><span><strong>Permission-first location</strong><small>Location is requested only when you choose to share it.</small></span></div><div><Users/><span><strong>Community visibility</strong><small>Clear reports help people understand local needs.</small></span></div><div><ClipboardCheck/><span><strong>Trackable updates</strong><small>See whether a report is submitted, in progress or resolved.</small></span></div></div></div></section>
-  <section className="cta-section"><div className="container cta-inner"><div><span className="eyebrow">START WITH ONE REPORT</span><h2>Better places start with being heard.</h2></div><Link to="/register" className="btn btn-white btn-large">Create an account <ArrowRight size={18}/></Link></div></section>
-</>}
+import {
+  ArrowRight,
+  MapPinned,
+  Camera,
+  ClipboardCheck,
+  ShieldCheck,
+  Users,
+  CheckCircle2
+} from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
+import './Home.css'
+
+export default function Home() {
+  const { user } = useAuth()
+
+  const actionLink = user ? '/report' : '/register'
+  const actionText = user ? 'Report an issue' : 'Get started'
+
+  return (
+    <>
+      <section className="hero">
+        <div className="container hero-grid">
+          <div className="hero-copy">
+            <p className="eyebrow">
+              <span className="live-dot"></span>
+              BUILDING BETTER COMMUNITIES
+            </p>
+
+            <h1>
+              Your city.
+              <br />
+              Your voice.
+              <br />
+              <span>Our responsibility.</span>
+            </h1>
+
+            <p className="hero-description">
+              CivicTrack helps citizens report local problems,
+              track their complaints and work together to build
+              cleaner, safer and better communities.
+            </p>
+
+            <div className="hero-actions">
+              <Link to={actionLink} className="btn btn-primary btn-large">
+                {actionText}
+                <ArrowRight size={18} />
+              </Link>
+
+              <a href="#how-it-works" className="btn btn-outline btn-large">
+                Explore platform
+              </a>
+            </div>
+
+            <div className="hero-proof">
+              <ShieldCheck size={18} />
+              <span>Transparent reporting. Accountable action.</span>
+            </div>
+          </div>
+
+          <div className="hero-visual">
+            <div className="visual-top">
+              <span className="visual-dot"></span>
+              <span className="visual-label">COMMUNITY LIVE MAP</span>
+            </div>
+
+            <div className="mini-map">
+              <div className="map-road road-one"></div>
+              <div className="map-road road-two"></div>
+              <div className="map-road road-three"></div>
+
+              <span className="map-pin pin-one">
+                <MapPinned size={24} />
+              </span>
+              <span className="map-pin pin-two">
+                <MapPinned size={24} />
+              </span>
+              <span className="map-pin pin-three">
+                <MapPinned size={24} />
+              </span>
+            </div>
+
+            <div className="map-caption">
+              <span>Community reports</span>
+              <span className="tiny-status">Live tracking</span>
+            </div>
+
+            <div className="floating-report">
+              <Camera size={20} />
+              <div>
+                <strong>Issue reported</strong>
+                <p>New community complaint</p>
+              </div>
+            </div>
+
+            <div className="floating-check">
+              <CheckCircle2 size={20} />
+              <span>Track your complaint</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section" id="how-it-works">
+        <div className="container">
+          <div className="section-heading">
+            <p className="eyebrow">SIMPLE PROCESS</p>
+            <h2>How CivicTrack works</h2>
+            <p>
+              Three simple steps to make your neighbourhood better.
+            </p>
+          </div>
+
+          <div className="steps-grid">
+            <article className="step-card">
+              <span className="step-number">01</span>
+              <div className="feature-icon">
+                <Camera size={25} />
+              </div>
+              <h3>Report an issue</h3>
+              <p>
+                Report problems like potholes, garbage,
+                damaged roads and public safety issues.
+              </p>
+            </article>
+
+            <article className="step-card">
+              <span className="step-number">02</span>
+              <div className="feature-icon">
+                <ClipboardCheck size={25} />
+              </div>
+              <h3>Track progress</h3>
+              <p>
+                Follow your complaint and stay updated
+                on its current status.
+              </p>
+            </article>
+
+            <article className="step-card">
+              <span className="step-number">03</span>
+              <div className="feature-icon">
+                <CheckCircle2 size={25} />
+              </div>
+              <h3>See the change</h3>
+              <p>
+                Stay informed as authorities review
+                and resolve reported issues.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section className="section soft-section" id="about">
+        <div className="container about-grid">
+          <div>
+            <p className="eyebrow">WHY CIVICTRACK?</p>
+            <h2>Small reports can create big changes.</h2>
+            <p className="muted-copy">
+              CivicTrack connects citizens and administrators
+              through a transparent platform for reporting
+              and managing community issues.
+            </p>
+
+            <Link to={actionLink} className="text-link">
+              {actionText} <ArrowRight size={17} />
+            </Link>
+          </div>
+
+          <div className="benefit-list">
+            <div>
+              <ShieldCheck size={23} />
+              <span>Transparent complaint management</span>
+            </div>
+            <div>
+              <MapPinned size={23} />
+              <span>Location-based issue reporting</span>
+            </div>
+            <div>
+              <Users size={23} />
+              <span>Better citizen participation</span>
+            </div>
+            <div>
+              <CheckCircle2 size={23} />
+              <span>Trackable complaint status</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {!user && (
+        <section className="cta-section">
+          <div className="container cta-inner">
+            <div>
+              <h2>Be part of the change.</h2>
+              <p>Join CivicTrack and help improve your community.</p>
+            </div>
+
+            <Link to="/register" className="btn btn-white">
+              Create an account <ArrowRight size={18} />
+            </Link>
+          </div>
+        </section>
+      )}
+    </>
+  )
+}

@@ -1,26 +1,115 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState
+} from 'react'
+
 import { api } from '../services/api'
-const AuthContext=createContext(null)
-const SESSION='civictrack_session'
-const demos=[
-  {id:'demo-user',name:'Demo User',email:'user@civictrack.demo',password:'Civic123!',role:'user'},
-  {id:'demo-admin',name:'CivicTrack Admin',email:'admin@civictrack.demo',password:'Admin123!',role:'admin'}
-]
-export function AuthProvider({children}) {
-  const [user,setUser]=useState(()=>{try{return JSON.parse(localStorage.getItem(SESSION))}catch{return null}})
-  useEffect(()=>{if(user)localStorage.setItem(SESSION,JSON.stringify(user));else localStorage.removeItem(SESSION)},[user])
-  const login=(email,password)=>{
-    const found=[...demos,...api.getUsers()].find(x=>x.email.toLowerCase()===email.toLowerCase()&&x.password===password)
-    if(!found)throw new Error('Email or password is incorrect.')
-    const safe={id:found.id,name:found.name,email:found.email,role:found.role||'user'};setUser(safe);return safe
+
+const AuthContext = createContext(null)
+const SESSION = 'civictrack_session'
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(SESSION))
+    } catch {
+      return null
+    }
+  })
+
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+
+    async function checkSession() {
+      const token = api.getToken()
+
+      if (!token) {
+        if (active) {
+          setUser(null)
+          localStorage.removeItem(SESSION)
+          setLoading(false)
+        }
+        return
+      }
+
+      try {
+        const currentUser = await api.getMe()
+
+        if (active) {
+          setUser(currentUser)
+          localStorage.setItem(SESSION, JSON.stringify(currentUser))
+        }
+      } catch {
+        api.logout()
+
+        if (active) {
+          setUser(null)
+          localStorage.removeItem(SESSION)
+        }
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    checkSession()
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function login(email, password) {
+    const data = await api.login(email.trim(), password)
+    const safeUser = data.user
+
+    if (!safeUser) {
+      throw new Error('Login response did not contain user details.')
+    }
+
+    setUser(safeUser)
+    localStorage.setItem(SESSION, JSON.stringify(safeUser))
+
+    return safeUser
   }
-  const register=({name,email,password})=>{
-    if([...demos,...api.getUsers()].some(x=>x.email.toLowerCase()===email.toLowerCase()))throw new Error('An account with this email already exists.')
-    const saved=api.saveUser({id:crypto.randomUUID(),name,email,password,role:'user'})
-    const safe={id:saved.id,name:saved.name,email:saved.email,role:'user'};setUser(safe);return safe
+
+  async function register({ name, email, password }) {
+    await api.register({ name, email, password })
+    return login(email, password)
   }
-  const logout=()=>setUser(null)
-  const value=useMemo(()=>({user,login,register,logout}),[user])
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+
+  function logout() {
+    api.logout()
+    localStorage.removeItem(SESSION)
+    setUser(null)
+  }
+
+  const value = useMemo(() => ({
+    user,
+    loading,
+    login,
+    register,
+    logout
+  }), [user, loading])
+
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  )
 }
-export function useAuth(){const value=useContext(AuthContext);if(!value)throw new Error('useAuth must be inside AuthProvider');return value}
+
+export function useAuth() {
+  const context = useContext(AuthContext)
+
+  if (!context) {
+    throw new Error('useAuth must be inside AuthProvider')
+  }
+
+  return context
+}

@@ -1,1 +1,10 @@
-export default function StatusBadge({status}){return <span className={`status-badge ${status.toLowerCase().replaceAll(' ','-')}`}>{status}</span>}
+
+export default function StatusBadge({ status = 'Submitted' }) {
+  const className = status.toLowerCase().replaceAll(' ', '-')
+
+  return (
+    <span className={`status-badge ${className}`}>
+      {status}
+    </span>
+  )
+}
